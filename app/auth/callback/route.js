@@ -1,28 +1,20 @@
 import { NextResponse } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
 
 export async function GET(request) {
-  // Extract search parameters and origin from the request URL
-  const { searchParams, origin } = new URL(request.url);
-
-  // Get the authorization code and the 'next' redirect path
-  const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
+  const requestUrl = new URL(request.url);
+  const code = requestUrl.searchParams.get("code");
+  const next = requestUrl.searchParams.get("next") ?? "/";
 
   if (code) {
-    // Create a Supabase client
-    const supabase = createClient();
-
-    // Exchange the code for a session
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const supabase = createRouteHandlerClient({ cookies }); // ✅ correct
+    const { error } = await supabase.auth.exchangeCodeForSession(code); // ✅ works
 
     if (!error) {
-      // If successful, redirect to the 'next' path or home
-      return NextResponse.redirect(`${origin}${next}`);
+      return NextResponse.redirect(`${requestUrl.origin}${next}`);
     }
   }
 
-  // If there's no code or an error occurred, redirect to an error page
-  return NextResponse.redirect(`${origin}/auth/auth-code-error`);
+  return NextResponse.redirect(`${requestUrl.origin}/auth/auth-code-error`);
 }
